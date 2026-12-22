@@ -134,6 +134,9 @@ sign-up and Google sign-in).
 - **Forms.** Server actions return message keys, never throw expected failures, check the
   origin first, and send back what was typed (React resets forms after an action, `.debug/007`).
 - Package manager: npm (workspaces). TypeScript stays on 5.x (TS 7 breaks next build); ESLint 10.
+- **Dependencies.** Renovate merges patch and minor updates once CI is green (7-day hold); majors, 0.x
+  minors and the framework, database and sign-in packages wait for a person (`renovate.json`).
+  `security.yml` scans weekly and opens an issue when `main` is red. Merging deploys nothing.
 - **Rate limits** that guard abuse live in Postgres (`DB_RATE_LIMITS` in
   `lib/security/db-rate-limit.ts`: sign-in/up, guest cookies 20/h per IP, room creation 10/h per
   identity and per IP, reports 10/h, quick match…); only tickets and join-by-code lookups use the

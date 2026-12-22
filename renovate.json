@@ -1,12 +1,121 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended",
+    ":semanticCommits",
+    ":dependencyDashboard",
+    ":enableVulnerabilityAlertsWithLabel(security)",
+    "group:monorepos",
+    "helpers:pinGitHubActionDigests"
+  ],
+  "description": [
+    "Every update waits 7 days, so a hijacked release can be withdrawn before it is proposed. Security updates skip the wait.",
+    "platformAutomerge is off so that Renovate itself waits for green checks; this works without branch protection.",
+    "constraints.npm: lockfiles are written with the npm that Node 24 ships. Move it together with .nvmrc."
+  ],
+  "timezone": "Europe/Paris",
+  "schedule": ["before 6am on monday"],
+  "labels": ["dependencies"],
+  "minimumReleaseAge": "7 days",
   "rangeStrategy": "pin",
+  "internalChecksFilter": "strict",
+  "platformAutomerge": false,
+  "constraints": {
+    "npm": "^11"
+  },
+  "prConcurrentLimit": 5,
+  "osvVulnerabilityAlerts": true,
+  "vulnerabilityAlerts": {
+    "labels": ["security", "dependencies"],
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null
+  },
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["before 6am on the first day of the month"]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Images named in workflow env blocks.",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.ya?ml$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+\\w+: [^\\s:]+:(?<currentValue>[^\\s@]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ]
+    }
+  ],
   "packageRules": [
+    {
+      "description": "Patch and minor updates merge once CI is green.",
+      "matchUpdateTypes": ["patch", "minor", "digest", "pin", "pinDigest"],
+      "automerge": true
+    },
+    {
+      "description": "Below 1.0 a minor can break things: a person decides.",
+      "matchCurrentVersion": "/^[~^]?0\\./",
+      "matchUpdateTypes": ["minor"],
+      "automerge": false
+    },
+    {
+      "description": "Framework: moves together, a person decides.",
+      "matchPackageNames": ["next", "eslint-config-next", "react", "react-dom"],
+      "groupName": "next and react",
+      "automerge": false
+    },
+    {
+      "description": "Database image and driver: a person decides.",
+      "matchPackageNames": ["postgres", "pg", "@types/pg"],
+      "automerge": false
+    },
+    {
+      "description": "Prisma: its packages move together, a person decides. The 'latest' tag points to an 8.0 release candidate, hence the cap.",
+      "matchPackageNames": ["prisma", "@prisma/**"],
+      "groupName": "prisma",
+      "allowedVersions": "<8",
+      "automerge": false
+    },
+    {
+      "description": "Matches the Node version in .nvmrc. Move both together.",
+      "matchPackageNames": ["@types/node"],
+      "allowedVersions": "<25"
+    },
+    {
+      "description": "Auth: v5 is only published on the beta tag. A person decides.",
+      "matchPackageNames": ["next-auth"],
+      "followTag": "beta",
+      "automerge": false
+    },
+    {
+      "description": "Sign-in packages: a person decides.",
+      "matchPackageNames": ["@auth/core", "@auth/prisma-adapter", "jose"],
+      "automerge": false
+    },
+    {
+      "description": "next-intl routes every page: a person decides.",
+      "matchPackageNames": ["next-intl"],
+      "automerge": false
+    },
+    {
+      "description": "vitest and its coverage package must have the same version.",
+      "matchPackageNames": ["vitest", "@vitest/**"],
+      "groupName": "vitest"
+    },
+    {
+      "description": "The Worker's tools: wrangler and the test plugin share a workerd runtime, so they move together.",
+      "matchPackageNames": ["wrangler", "@cloudflare/vitest-plugin"],
+      "groupName": "cloudflare tools"
+    },
     {
       "description": "TypeScript 7 (Go compiler) breaks next build and typescript-eslint; stay on 5.x",
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<6"
+    },
+    {
+      "description": "mysql2 and effect are overrides for the Prisma CLI. npm 11 applies a changed override here only when package-lock.json is rebuilt from scratch, so check the lockfile. See .debug/013.",
+      "matchPackageNames": ["effect", "mysql2"],
+      "matchDepTypes": ["overrides"],
+      "allowedVersions": "<4",
+      "automerge": false
     }
   ]
 }
