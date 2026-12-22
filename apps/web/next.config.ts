@@ -45,6 +45,8 @@ const config: NextConfig = {
   reactStrictMode: true,
   // `next dev` writes an AGENTS.md when it detects an AI coding agent; this repo has CLAUDE.md.
   agentRules: false,
+  // Next 16.5 writes it through the agent upgrade notice too: both must be off.
+  experimental: { agentUpgrade: false },
   // Internal workspace packages ship TypeScript source, not built JS.
   transpilePackages: ["@sh/engine", "@sh/protocol"],
   turbopack: { root: monorepoRoot },
